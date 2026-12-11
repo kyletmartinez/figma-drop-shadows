@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Drop Shadows for After Effects</title>
+        <style>
+            button {
+                background-color: var(--figma-color-bg-brand);
+                border-radius: 6px;
+                border: 2px solid transparent;
+                color: var(--figma-color-text-onbrand);
+                font-family: "Inter", sans-serif;
+                font-size: 11px;
+                font-weight: 500;
+                height: 32px;
+                letter-spacing: .005em;
+                line-height: 16px;
+                padding: 0 16px;
+                user-select: none;
+            }
+
+            button:active,
+            button:focus {
+                border: 2px solid rgba(0, 0, 0, 0.3);
+            }
+        </style>
+    </head>
+    <body>
+        <button id="download">Download</button>
+        <script>
+            document.getElementById("download").addEventListener("click", () => {
+                parent.postMessage({ pluginMessage: { type: "get-drop-shadows" }}, "*");
+            });
+
+            const getJSX = shadows => {
+                return [
+                    '(function applyShadows() {',
+                    '    var comp = app.project.activeItem;',
+                    '    var layer = comp && comp.selectedLayers && comp.selectedLayers[0];',
+                    '    if (!layer) { alert("Select a layer first."); return; }',
+                    '    var effects = layer.property("ADBE Effect Parade");',
+                    `    var shadows = ${JSON.stringify(shadows)};`,
+                    '    app.beginUndoGroup("Apply Drop Shadows");',
+                    '    for (var i = 0; i < shadows.length; i++) {',
+                    '        var shadow = shadows[i];',
+                    '        var effect = effects.addProperty("ADBE Drop Shadow");',
+                    '        effect.property(1).setValue(shadow.color);',
+                    '        effect.property(2).setValue(shadow.opacity);',
+                    '        effect.property(3).setValue(shadow.direction);',
+                    '        effect.property(4).setValue(shadow.distance);',
+                    '        effect.property(5).setValue(shadow.softness);',
+                    '    }',
+                    '    app.endUndoGroup();',
+                    '})();',
+                ].join("\n");
+            };
+
+            window.addEventListener("message", event => {
+                const data = event.data.pluginMessage;
+
+                if (!data?.shadows) return;
+
+                const jsx = getJSX(data.shadows);
+
+                const blob = new Blob([jsx], { type: "text/plain" });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement("a");
+                link.href = url;
+                link.download = "Apply-Shadows.jsx";
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 0);
+            });
+        </script>
+    </body>
+</html>
